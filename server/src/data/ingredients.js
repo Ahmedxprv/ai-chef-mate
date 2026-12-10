@@ -1,0 +1,150 @@
+/**
+ * DEMO / SEED DATA - ingredient catalog.
+ * Nutrition: approximate values per 100 g, derived from USDA FoodData Central (SR Legacy / Foundation).
+ * Prices: ESTIMATES in the price database base currency (default USD), NOT live grocery prices.
+ * Users can override every price from the Price Database page.
+ *
+ * Row: [name, category, price, priceUnit, gramsPerPiece, [kcal, protein, carbs, fat, fiber, sugar], opts]
+ * opts.d (diet): 'vegan' (default) | 'veg' (vegetarian, not vegan) | 'egg' | 'fish' | 'meat'
+ */
+const rows = [
+  // vegetables
+  ['tomato', 'vegetables', 3, 'kg', 120, [18, 0.9, 3.9, 0.2, 1.2, 2.6], { s: 7, st: 'counter', aka: ['tomatoes', 'cherry tomato'] }],
+  ['onion', 'vegetables', 2, 'kg', 110, [40, 1.1, 9.3, 0.1, 1.7, 4.2], { s: 30, aka: ['onions', 'red onion', 'yellow onion'] }],
+  ['garlic', 'vegetables', 8, 'kg', 5, [149, 6.4, 33, 0.5, 2.1, 1], { s: 60, aka: ['garlic clove', 'garlic cloves'], u: 'clove' }],
+  ['potato', 'vegetables', 2, 'kg', 170, [77, 2, 17, 0.1, 2.2, 0.8], { s: 30, aka: ['potatoes'] }],
+  ['carrot', 'vegetables', 2, 'kg', 60, [41, 0.9, 9.6, 0.2, 2.8, 4.7], { s: 21, st: 'fridge', aka: ['carrots'] }],
+  ['bell pepper', 'vegetables', 5, 'kg', 150, [31, 1, 6, 0.3, 2.1, 4.2], { s: 10, st: 'fridge', aka: ['capsicum', 'red pepper', 'green pepper', 'bell peppers'] }],
+  ['spinach', 'vegetables', 8, 'kg', null, [23, 2.9, 3.6, 0.4, 2.2, 0.4], { s: 5, st: 'fridge', aka: ['baby spinach'] }],
+  ['broccoli', 'vegetables', 5, 'kg', 300, [34, 2.8, 6.6, 0.4, 2.6, 1.7], { s: 7, st: 'fridge' }],
+  ['cucumber', 'vegetables', 3, 'kg', 300, [15, 0.7, 3.6, 0.1, 0.5, 1.7], { s: 7, st: 'fridge', aka: ['cucumbers'] }],
+  ['lettuce', 'vegetables', 5, 'kg', 400, [15, 1.4, 2.9, 0.2, 1.3, 0.8], { s: 7, st: 'fridge', aka: ['romaine', 'romaine lettuce', 'salad leaves'] }],
+  ['cabbage', 'vegetables', 2, 'kg', 900, [25, 1.3, 5.8, 0.1, 2.5, 3.2], { s: 21, st: 'fridge', aka: ['red cabbage'] }],
+  ['cauliflower', 'vegetables', 4, 'kg', 600, [25, 1.9, 5, 0.3, 2, 1.9], { s: 10, st: 'fridge' }],
+  ['mushroom', 'vegetables', 9, 'kg', 18, [22, 3.1, 3.3, 0.3, 1, 2], { s: 6, st: 'fridge', aka: ['mushrooms', 'button mushroom'] }],
+  ['zucchini', 'vegetables', 4, 'kg', 200, [17, 1.2, 3.1, 0.3, 1, 2.5], { s: 7, st: 'fridge', aka: ['courgette'] }],
+  ['eggplant', 'vegetables', 4, 'kg', 300, [25, 1, 5.9, 0.2, 3, 3.5], { s: 7, st: 'fridge', aka: ['aubergine', 'brinjal'] }],
+  ['green peas', 'vegetables', 4, 'kg', null, [81, 5.4, 14.5, 0.4, 5.7, 5.7], { s: 180, st: 'freezer', aka: ['peas', 'frozen peas'] }],
+  ['sweet corn', 'vegetables', 4, 'kg', null, [86, 3.3, 19, 1.4, 2, 6.3], { s: 180, st: 'freezer', aka: ['corn'] }],
+  ['ginger', 'vegetables', 10, 'kg', 30, [80, 1.8, 18, 0.8, 2, 1.7], { s: 21, st: 'fridge' }],
+  ['green chili', 'vegetables', 8, 'kg', 5, [40, 2, 9.5, 0.2, 1.5, 5.1], { s: 10, st: 'fridge', aka: ['green chilli', 'chili pepper', 'chilli'] }],
+  ['coriander', 'vegetables', 15, 'kg', null, [23, 2.1, 3.7, 0.5, 2.8, 0.9], { s: 5, st: 'fridge', aka: ['cilantro', 'coriander leaves'] }],
+  ['mint', 'vegetables', 15, 'kg', null, [70, 3.8, 15, 0.9, 8, 0], { s: 7, st: 'fridge', aka: ['mint leaf', 'mint leaves', 'fresh mint', 'pudina'] }],
+  ['spring onion', 'vegetables', 8, 'kg', 15, [32, 1.8, 7.3, 0.2, 2.6, 2.3], { s: 7, st: 'fridge', aka: ['scallion', 'green onion'] }],
+  ['sweet potato', 'vegetables', 3, 'kg', 200, [86, 1.6, 20, 0.1, 3, 4.2], { s: 30 }],
+  ['avocado', 'fruits', 1.2, 'pc', 200, [160, 2, 8.5, 14.7, 6.7, 0.7], { s: 5, st: 'counter', aka: ['avocados'] }],
+  ['lemon', 'fruits', 0.5, 'pc', 100, [29, 1.1, 9.3, 0.3, 2.8, 2.5], { s: 21, st: 'fridge', aka: ['lemons', 'lemon juice'] }],
+  ['lime', 'fruits', 0.4, 'pc', 65, [30, 0.7, 10.5, 0.2, 2.8, 1.7], { s: 21, st: 'fridge', aka: ['limes'] }],
+  ['basil', 'vegetables', 30, 'kg', null, [23, 3.2, 2.7, 0.6, 1.6, 0.3], { s: 5, st: 'fridge', aka: ['fresh basil'] }],
+  // fruits
+  ['banana', 'fruits', 1.5, 'kg', 120, [89, 1.1, 23, 0.3, 2.6, 12], { s: 5, st: 'counter', aka: ['bananas'] }],
+  ['apple', 'fruits', 4, 'kg', 180, [52, 0.3, 14, 0.2, 2.4, 10], { s: 30, st: 'fridge', aka: ['apples'] }],
+  ['orange', 'fruits', 3.5, 'kg', 150, [47, 0.9, 12, 0.1, 2.4, 9], { s: 21, st: 'fridge', aka: ['oranges'] }],
+  ['strawberries', 'fruits', 8, 'kg', 12, [32, 0.7, 7.7, 0.3, 2, 4.9], { s: 4, st: 'fridge', aka: ['strawberry'] }],
+  ['blueberries', 'fruits', 15, 'kg', null, [57, 0.7, 14.5, 0.3, 2.4, 10], { s: 7, st: 'fridge', aka: ['blueberry'] }],
+  ['mango', 'fruits', 5, 'kg', 300, [60, 0.8, 15, 0.4, 1.6, 13.7], { s: 5, st: 'counter', aka: ['mangoes'] }],
+  // dairy
+  ['milk', 'dairy', 1.2, 'l', null, [61, 3.2, 4.8, 3.3, 0, 5.1], { d: 'veg', al: ['dairy'], s: 7, st: 'fridge', dens: 1.03, u: 'ml', aka: ['whole milk', 'cow milk'] }],
+  ['butter', 'dairy', 10, 'kg', null, [717, 0.9, 0.1, 81, 0, 0.1], { d: 'veg', al: ['dairy'], s: 30, st: 'fridge' }],
+  ['ghee', 'dairy', 12, 'kg', null, [900, 0, 0, 99.5, 0, 0], { d: 'veg', al: ['dairy'], s: 180, aka: ['clarified butter', 'desi ghee'] }],
+  ['cheddar cheese', 'dairy', 12, 'kg', null, [403, 25, 1.3, 33, 0, 0.5], { d: 'veg', al: ['dairy'], s: 30, st: 'fridge', aka: ['cheddar', 'cheese'] }],
+  ['mozzarella', 'dairy', 11, 'kg', null, [280, 28, 3.1, 17, 0, 1], { d: 'veg', al: ['dairy'], s: 14, st: 'fridge', aka: ['mozzarella cheese'] }],
+  ['parmesan', 'dairy', 25, 'kg', null, [431, 38, 4.1, 29, 0, 0.9], { d: 'veg', al: ['dairy'], s: 60, st: 'fridge', aka: ['parmesan cheese', 'parmigiano'] }],
+  ['feta', 'dairy', 14, 'kg', null, [264, 14, 4, 21, 0, 4], { d: 'veg', al: ['dairy'], s: 21, st: 'fridge', aka: ['feta cheese'] }],
+  ['yogurt', 'dairy', 4, 'kg', null, [61, 3.5, 4.7, 3.3, 0, 4.7], { d: 'veg', al: ['dairy'], s: 14, st: 'fridge', aka: ['plain yogurt', 'curd', 'dahi'] }],
+  ['greek yogurt', 'dairy', 7, 'kg', null, [97, 9, 3.9, 5, 0, 3.6], { d: 'veg', al: ['dairy'], s: 14, st: 'fridge' }],
+  ['cream', 'dairy', 6, 'l', null, [340, 2.8, 2.8, 36, 0, 2.9], { d: 'veg', al: ['dairy'], s: 10, st: 'fridge', dens: 1, u: 'ml', aka: ['heavy cream', 'fresh cream'] }],
+  ['paneer', 'dairy', 12, 'kg', null, [296, 18, 3.4, 23, 0, 2.6], { d: 'veg', al: ['dairy'], s: 7, st: 'fridge', aka: ['cottage cheese'] }],
+  ['eggs', 'dairy', 0.3, 'pc', 50, [143, 12.6, 0.7, 9.5, 0, 0.4], { d: 'egg', al: ['egg'], s: 28, st: 'fridge', u: 'pc', aka: ['egg'] }],
+  // meat & seafood
+  ['chicken breast', 'meat', 9, 'kg', 200, [120, 22.5, 0, 2.6, 0, 0], { d: 'meat', s: 2, st: 'fridge', aka: ['chicken'] }],
+  ['chicken thigh', 'meat', 7, 'kg', 120, [177, 17.3, 0, 11.5, 0, 0], { d: 'meat', s: 2, st: 'fridge', aka: ['chicken thighs', 'boneless chicken thigh'] }],
+  ['ground beef', 'meat', 11, 'kg', null, [254, 17, 0, 20, 0, 0], { d: 'meat', s: 2, st: 'fridge', aka: ['minced beef', 'beef mince', 'mince'] }],
+  ['salmon', 'seafood', 22, 'kg', 150, [208, 20, 0, 13, 0, 0], { d: 'fish', al: ['fish'], s: 2, st: 'fridge', aka: ['salmon fillet'] }],
+  ['white fish', 'seafood', 16, 'kg', 150, [82, 18, 0, 0.7, 0, 0], { d: 'fish', al: ['fish'], s: 2, st: 'fridge', aka: ['cod', 'tilapia', 'fish fillet'] }],
+  ['shrimp', 'seafood', 18, 'kg', 12, [85, 20, 0, 0.5, 0, 0], { d: 'fish', al: ['shellfish'], s: 2, st: 'fridge', aka: ['prawns', 'prawn'] }],
+  ['canned tuna', 'seafood', 1.8, 'pc', 140, [116, 26, 0, 0.8, 0, 0], { d: 'fish', al: ['fish'], s: 730, u: 'can', aka: ['tuna'] }],
+  // grains & bakery
+  ['rice', 'grains', 2.5, 'kg', null, [365, 7.1, 80, 0.7, 1.3, 0.1], { s: 365, aka: ['white rice', 'jasmine rice'] }],
+  ['basmati rice', 'grains', 3.5, 'kg', null, [360, 7.5, 79, 0.6, 1.2, 0.1], { s: 365 }],
+  ['brown rice', 'grains', 3.5, 'kg', null, [370, 7.9, 77, 2.9, 3.5, 0.9], { s: 365 }],
+  ['pasta', 'grains', 3, 'kg', null, [371, 13, 75, 1.5, 3.2, 2.7], { al: ['gluten'], s: 730, aka: ['penne', 'spaghetti', 'fusilli', 'lasagna sheets', 'macaroni'] }],
+  ['rice noodles', 'grains', 5, 'kg', null, [364, 6, 80, 0.6, 1.6, 0], { s: 365, aka: ['noodles'] }],
+  ['oats', 'grains', 3, 'kg', null, [389, 16.9, 66, 6.9, 10.6, 1], { al: ['gluten'], s: 365, aka: ['rolled oats', 'oatmeal'] }],
+  ['quinoa', 'grains', 9, 'kg', null, [368, 14, 64, 6, 7, 0], { s: 365 }],
+  ['couscous', 'grains', 4, 'kg', null, [376, 12.8, 77, 0.6, 5, 0], { al: ['gluten'], s: 365 }],
+  ['all-purpose flour', 'grains', 1.5, 'kg', null, [364, 10, 76, 1, 2.7, 0.3], { al: ['gluten'], s: 365, aka: ['flour', 'maida', 'plain flour'] }],
+  ['whole wheat flour', 'grains', 1.8, 'kg', null, [340, 13, 72, 2.5, 10.7, 0.4], { al: ['gluten'], s: 180, aka: ['atta', 'wheat flour'] }],
+  ['bread', 'bakery', 4, 'kg', 30, [265, 9, 49, 3.2, 2.7, 5], { al: ['gluten'], s: 5, st: 'counter', u: 'slice', aka: ['bread slice', 'sourdough', 'toast', 'pav', 'bun'] }],
+  ['tortilla', 'bakery', 6, 'kg', 45, [310, 8, 52, 8, 3.5, 2], { al: ['gluten'], s: 14, u: 'pc', aka: ['wrap', 'tortillas', 'flatbread'] }],
+  // legumes & soy
+  ['chickpeas', 'legumes', 3, 'kg', null, [164, 8.9, 27, 2.6, 7.6, 4.8], { s: 365, aka: ['chickpea', 'garbanzo beans', 'chana'] }],
+  ['red lentils', 'legumes', 3, 'kg', null, [358, 24, 63, 2.2, 11, 2], { s: 365, aka: ['lentils', 'masoor dal', 'dal'] }],
+  ['black beans', 'legumes', 3, 'kg', null, [132, 8.9, 23.7, 0.5, 8.7, 0.3], { s: 365 }],
+  ['kidney beans', 'legumes', 3, 'kg', null, [127, 8.7, 22.8, 0.5, 6.4, 0.3], { s: 365, aka: ['rajma'] }],
+  ['tofu', 'legumes', 5, 'kg', null, [76, 8, 1.9, 4.8, 0.3, 0.6], { al: ['soy'], s: 7, st: 'fridge' }],
+  // nuts & seeds
+  ['peanut butter', 'nuts', 7, 'kg', null, [588, 25, 20, 50, 6, 9], { al: ['peanuts'], s: 90 }],
+  ['almonds', 'nuts', 14, 'kg', null, [579, 21, 22, 50, 12.5, 4.4], { al: ['nuts'], s: 180, aka: ['almond'] }],
+  ['cashews', 'nuts', 16, 'kg', null, [553, 18, 30, 44, 3.3, 5.9], { al: ['nuts'], s: 180, aka: ['cashew'] }],
+  ['sesame seeds', 'nuts', 10, 'kg', null, [573, 17.7, 23, 49.7, 11.8, 0.3], { al: ['sesame'], s: 180, aka: ['sesame'] }],
+  // spices & baking
+  ['salt', 'spices', 1, 'kg', null, [0, 0, 0, 0, 0, 0], { s: 1825 }],
+  ['black pepper', 'spices', 25, 'kg', null, [251, 10, 64, 3.3, 25, 0.6], { s: 730, aka: ['pepper'] }],
+  ['cumin', 'spices', 20, 'kg', null, [375, 17.8, 44, 22, 10.5, 2.3], { s: 730, aka: ['cumin seeds', 'ground cumin', 'jeera'] }],
+  ['turmeric', 'spices', 18, 'kg', null, [312, 9.7, 67, 3.3, 22.7, 3.2], { s: 730, aka: ['haldi'] }],
+  ['paprika', 'spices', 20, 'kg', null, [282, 14, 54, 13, 35, 10], { s: 730, aka: ['smoked paprika'] }],
+  ['chili powder', 'spices', 18, 'kg', null, [282, 13.5, 50, 14, 34.8, 7], { s: 730, aka: ['chilli powder', 'red chili powder', 'chili flakes'] }],
+  ['garam masala', 'spices', 25, 'kg', null, [379, 15, 45, 15, 25, 3], { s: 365 }],
+  // South Asian staples (added for dish-photo recipes; approximate USDA-based values, estimated prices)
+  ['biryani masala', 'spices', 25, 'kg', null, [379, 15, 45, 15, 25, 3], { s: 365, aka: ['biryani spice mix', 'biryani spice'] }],
+  ['cardamom', 'spices', 60, 'kg', null, [311, 10.8, 68, 6.7, 28, 0], { s: 730, aka: ['green cardamom', 'elaichi', 'cardamom pods'] }],
+  ['bay leaf', 'spices', 40, 'kg', null, [313, 7.6, 75, 8.4, 26, 0], { s: 730, aka: ['bay leaves', 'tej patta'] }],
+  ['whole cloves', 'spices', 40, 'kg', null, [274, 6, 66, 13, 34, 2.4], { s: 730, aka: ['laung', 'clove spice'] }],
+  ['saffron', 'spices', 3000, 'kg', null, [310, 11.4, 65, 5.9, 3.9, 0], { s: 730, aka: ['kesar', 'zafran', 'saffron strands'] }],
+  ['oregano', 'spices', 30, 'kg', null, [265, 9, 69, 4.3, 42.5, 4.1], { s: 730, aka: ['dried oregano', 'italian herbs'] }],
+  ['cinnamon', 'spices', 20, 'kg', null, [247, 4, 81, 1.2, 53, 2.2], { s: 730 }],
+  ['sugar', 'spices', 1.5, 'kg', null, [387, 0, 100, 0, 0, 100], { s: 1825, aka: ['white sugar', 'brown sugar'] }],
+  ['honey', 'condiments', 10, 'kg', null, [304, 0.3, 82, 0, 0.2, 82], { d: 'veg', s: 1825 }],
+  ['baking powder', 'spices', 8, 'kg', null, [53, 0, 28, 0, 0.2, 0], { s: 365 }],
+  ['yeast', 'spices', 20, 'kg', null, [325, 40, 41, 7.6, 27, 0], { s: 365, aka: ['dry yeast', 'instant yeast'] }],
+  // condiments & canned
+  ['soy sauce', 'condiments', 5, 'l', null, [53, 8, 4.9, 0.6, 0.8, 0.4], { al: ['soy', 'gluten'], s: 730, dens: 1.2, u: 'ml' }],
+  ['tomato paste', 'condiments', 5, 'kg', null, [82, 4.3, 18.9, 0.5, 4.1, 12], { s: 365, aka: ['tomato puree'] }],
+  ['canned tomatoes', 'condiments', 2.5, 'kg', null, [32, 1.6, 7, 0.3, 1.9, 4.4], { s: 730, aka: ['chopped tomatoes', 'crushed tomatoes', 'tomato sauce'] }],
+  ['vinegar', 'condiments', 2, 'l', null, [18, 0, 0.04, 0, 0, 0.04], { s: 1825, dens: 1, u: 'ml', aka: ['white vinegar', 'balsamic vinegar'] }],
+  ['mayonnaise', 'condiments', 6, 'kg', null, [680, 1, 0.6, 75, 0, 0.6], { d: 'egg', al: ['egg'], s: 60, st: 'fridge', aka: ['mayo'] }],
+  ['mustard', 'condiments', 6, 'kg', null, [66, 4.4, 5.8, 3.3, 3.3, 0.9], { s: 365, aka: ['dijon mustard'] }],
+  ['coconut milk', 'condiments', 4, 'l', null, [230, 2.3, 5.5, 23.8, 2.2, 3.3], { s: 730, dens: 1, u: 'ml' }],
+  ['vegetable stock', 'condiments', 3, 'l', null, [5, 0.2, 0.9, 0.1, 0, 0.4], { s: 365, dens: 1, u: 'ml', aka: ['vegetable broth', 'stock'] }],
+  // oils
+  ['olive oil', 'oils', 10, 'l', null, [884, 0, 0, 100, 0, 0], { s: 540, dens: 0.92, u: 'tbsp', aka: ['extra virgin olive oil'] }],
+  ['vegetable oil', 'oils', 3, 'l', null, [884, 0, 0, 100, 0, 0], { s: 540, dens: 0.92, u: 'tbsp', aka: ['oil', 'cooking oil', 'sunflower oil', 'canola oil'] }],
+  ['sesame oil', 'oils', 12, 'l', null, [884, 0, 0, 100, 0, 0], { al: ['sesame'], s: 365, dens: 0.92, u: 'tbsp' }],
+  // frozen
+  ['frozen mixed vegetables', 'frozen', 4, 'kg', null, [65, 3.3, 13, 0.5, 4, 3], { s: 240, st: 'freezer', aka: ['mixed vegetables'] }],
+];
+
+const DIET = {
+  vegan: { isVegetarian: true, isVegan: true, isPescatarianOk: true },
+  veg: { isVegetarian: true, isVegan: false, isPescatarianOk: true },
+  egg: { isVegetarian: true, isVegan: false, isPescatarianOk: true },
+  fish: { isVegetarian: false, isVegan: false, isPescatarianOk: true },
+  meat: { isVegetarian: false, isVegan: false, isPescatarianOk: false },
+};
+
+module.exports = rows.map(([name, category, price, priceUnit, gramsPerPiece, n, o = {}]) => ({
+  name,
+  category,
+  price,
+  priceUnit,
+  ...(gramsPerPiece ? { gramsPerPiece } : {}),
+  ...(o.dens ? { densityGPerMl: o.dens } : {}),
+  defaultUnit: o.u || (priceUnit === 'pc' ? 'pc' : priceUnit === 'l' ? 'ml' : 'g'),
+  nutritionPer100g: { calories: n[0], protein: n[1], carbs: n[2], fat: n[3], fiber: n[4], sugar: n[5] },
+  allergens: o.al || [],
+  ...DIET[o.d || 'vegan'],
+  shelfLifeDays: o.s || 7,
+  defaultStorage: o.st || 'pantry',
+  aliases: o.aka || [],
+}));
