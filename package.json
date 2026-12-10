@@ -1,0 +1,17 @@
+{
+  "name": "ai-chef-mate",
+  "private": true,
+  "description": "AI Chef Mate - AI-powered smart kitchen, personalised meal planning and food waste reduction (MERN)",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "seed": "npm run seed --prefix server",
+    "db:check": "npm run db:check --prefix server",
+    "seed:demo": "npm run seed:demo --prefix server",
+    "test": "npm test --prefix server",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server"
+  }
+}
