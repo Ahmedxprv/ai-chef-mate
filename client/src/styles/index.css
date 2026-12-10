@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   AI Chef Mate design tokens
+   Semantic tokens swap between light and dark; use them in components
+   (bg-bg, bg-surface, text-ink, text-muted, border-line, bg-brand ...).
+   ------------------------------------------------------------------ */
+:root {
+  --bg: #faf7f0;
+  --surface: #ffffff;
+  --surface-2: #f4f0e6;
+  --surface-3: #ece6d8;
+  --ink: #1b2420;
+  --ink-2: #3c4641;
+  --muted: #6b746f;
+  --line: #e7e1d3;
+  --line-strong: #d8d0bd;
+  --brand: #1f4d3a;
+  --brand-hover: #173c2d;
+  --brand-soft: #e3efe6;
+  --brand-ink: #ffffff;
+  --accent: #7cc36a;
+  --accent-soft: #eaf6e3;
+  --warm: #d9774b;
+  --warm-soft: #fbece4;
+  --good: #2f7d4f;
+  --good-soft: #e3f3e8;
+  --warning: #a86a00;
+  --warning-soft: #fdf2dc;
+  --critical: #c0392b;
+  --critical-soft: #fbe7e4;
+  --info: #2f6db5;
+  --info-soft: #e5eef9;
+  --shadow-color: 40 30 10;
+
+  /* chart roles (validated palette, light) */
+  --chart-surface: #ffffff;
+  --chart-grid: #ece6d8;
+  --series-1: #2f855a;
+  --series-2: #3b7dd8;
+  --series-3: #e0703a;
+  --series-4: #8a4fc0;
+  --series-5: #c98f00;
+  --series-6: #d6457a;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0e1411;
+  --surface: #16201b;
+  --surface-2: #1c2822;
+  --surface-3: #24332b;
+  --ink: #edf2ee;
+  --ink-2: #c9d3cc;
+  --muted: #92a098;
+  --line: #26342c;
+  --line-strong: #33453b;
+  --brand: #8fd18a;
+  --brand-hover: #a6dda1;
+  --brand-soft: #1e3328;
+  --brand-ink: #0e1a13;
+  --accent: #8fd18a;
+  --accent-soft: #1e3328;
+  --warm: #ec8f62;
+  --warm-soft: #3a2519;
+  --good: #6cc48b;
+  --good-soft: #17301f;
+  --warning: #e7b14a;
+  --warning-soft: #33280f;
+  --critical: #f07a6e;
+  --critical-soft: #3a1c19;
+  --info: #7fb0ec;
+  --info-soft: #172739;
+  --shadow-color: 0 0 0;
+
+  --chart-surface: #16201b;
+  --chart-grid: #26342c;
+  --series-1: #48a874;
+  --series-2: #5b97e8;
+  --series-3: #e27a42;
+  --series-4: #a77ae0;
+  --series-5: #c99410;
+  --series-6: #e8678f;
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-warm: var(--warm);
+  --color-warm-soft: var(--warm-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-critical: var(--critical);
+  --color-critical-soft: var(--critical-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+}
+
+/* Fixed brand palette (does not swap) - for imagery overlays & the landing page */
+@theme {
+  --color-forest-50: #eef5f0;
+  --color-forest-100: #d6e8dc;
+  --color-forest-200: #aed1bb;
+  --color-forest-300: #7fb596;
+  --color-forest-400: #4f9370;
+  --color-forest-500: #2f7552;
+  --color-forest-600: #245e42;
+  --color-forest-700: #1f4d3a;
+  --color-forest-800: #173a2c;
+  --color-forest-900: #10291f;
+  --color-forest-950: #0a1a13;
+  --color-cream-50: #fdfbf6;
+  --color-cream-100: #faf7f0;
+  --color-cream-200: #f3eddf;
+  --color-cream-300: #e9e0ca;
+  --color-leaf: #9fd47a;
+
+  --shadow-soft: 0 1px 2px rgb(var(--shadow-color) / 0.04), 0 4px 16px -4px rgb(var(--shadow-color) / 0.08);
+  --shadow-lift: 0 2px 4px rgb(var(--shadow-color) / 0.05), 0 16px 40px -12px rgb(var(--shadow-color) / 0.18);
+  --radius-xl2: 1.25rem;
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-bg text-ink font-sans; }
+  h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+  ::selection { background: color-mix(in oklab, var(--accent) 45%, transparent); }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+}
+
+@layer components {
+  .card { @apply bg-surface border border-line rounded-2xl shadow-[var(--shadow-soft)]; }
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface-2) 0px, var(--surface-3) 80px, var(--surface-2) 160px);
+    background-size: 800px 100%;
+    @apply animate-shimmer rounded-lg;
+  }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .prose-chat p { @apply my-2 leading-relaxed; }
+  .prose-chat ul { @apply list-disc pl-5 my-2 space-y-1; }
+  .prose-chat ol { @apply list-decimal pl-5 my-2 space-y-1; }
+  .prose-chat strong { @apply font-semibold text-ink; }
+  .prose-chat h1, .prose-chat h2, .prose-chat h3 { @apply font-sans font-semibold text-base mt-3 mb-1; }
+  .prose-chat code { @apply bg-surface-2 px-1 rounded text-sm; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
