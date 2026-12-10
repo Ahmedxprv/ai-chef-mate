@@ -157,6 +157,31 @@ npm test     # server: 71 integration/unit tests (node:test + supertest)
 ```
 The tests use the database `ai-chef-mate-test` on your local MongoDB and blank out all AI, Cloudinary and SMTP variables. AI behaviour is tested with an injected fake client. They cover: units, auth (including reset and token invalidation), cross-user isolation and ownership, inventory status and consumption, recommendation constraints and scoring, the planner within budget and replacement, AI validation and constraint violations, expiry notifications and nutrition.
 
+## Deployment (Vercel frontend + Render backend)
+
+The client and the API deploy separately. The client calls the API through `VITE_API_URL`; the API allows the client's origin through `CLIENT_URL` (CORS). Auth uses a bearer token, not cookies, so the two can live on different domains.
+
+**1. Database: MongoDB Atlas (free M0)**
+1. Create a free cluster, a database user, and under *Network Access* allow `0.0.0.0/0` (Render's free tier has no fixed IP).
+2. Copy the connection string and add the database name: `mongodb+srv://USER:PASS@cluster0.xxxxx.mongodb.net/ai-chef-mate?retryWrites=true&w=majority`.
+3. Load the catalogue and demo data once from your computer: `cd server`, then `MONGO_URI="<atlas uri>" npm run seed` (PowerShell: `$env:MONGO_URI="<atlas uri>"; npm run seed`).
+
+**2. Backend: Render**
+1. Render → *New* → *Blueprint* → pick this repository. `render.yaml` creates the `ai-chef-mate-api` web service (root `server`, `npm ci`, `npm start`, health check `/api/health`) and generates `JWT_SECRET`.
+2. Fill in the secrets it asks for: `MONGO_URI`, `GEMINI_API_KEY`, `CLIENT_URL` (enter a placeholder for now and update it after step 3), and optionally the three `CLOUDINARY_*` values.
+3. When it is live, open `https://<service>.onrender.com/api/health` and check `"database":"connected"`.
+
+**3. Frontend: Vercel**
+1. Vercel → *Add New Project* → import this repository → set **Root Directory** to `client` (Vite is detected; `vercel.json` adds the SPA rewrite so deep links such as `/app/recipes` work on refresh).
+2. Environment variables: `VITE_API_URL=https://<service>.onrender.com/api` and `VITE_ASSET_URL=https://<service>.onrender.com`.
+3. Deploy, then set `CLIENT_URL` on Render to the Vercel URL (for example `https://ai-chef-mate.vercel.app`) and let Render redeploy.
+
+**Limits of the free tiers**
+- Render's free service sleeps after about 15 minutes without traffic. The first request after that takes roughly 30–60 seconds. Open the health URL before a demo.
+- Render's free disk is wiped on every restart or deploy, so photos stored in `server/uploads` disappear. Set the Cloudinary variables (free tier) to keep uploaded and dish photos.
+- `VITE_*` values are baked in at build time. Redeploy the client on Vercel after changing them.
+- Vercel preview deployments have their own URLs. To use them, add those URLs to `CORS_ORIGINS` on Render (comma-separated).
+
 ## Security
 
 - bcrypt password hashing. JWT with a `tokenVersion` check, so logout-all and password changes invalidate old tokens.
