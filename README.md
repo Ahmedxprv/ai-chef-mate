@@ -22,16 +22,19 @@ AI Chef Mate keeps track of the food in your kitchen. It recommends recipes that
 | Dashboard | Computed from your data: inventory stats, expiring items, budget usage, today's plan, nutrition today, recommendations, recent activity. Empty state for new users. |
 | Inventory | CRUD, search, filters, sorting, pagination, image upload, consume/discard with unit conversion. Statuses: **Fresh, Expiring Soon, Expired, Low Stock**. |
 | Ingredient recognition | Photo upload or camera capture, then Claude vision detections with confidence, editable corrections, and confirmation before saving to inventory. Manual bulk entry is always available. |
+| Grocery receipt scan | Photograph a shop receipt (Scan ingredients, "From a receipt" tab): the AI reads each line, translates local names (ANDAY -> eggs, PYAZ -> onion), works out the total quantity bought ("MILK 1L x2" -> 2 l) and flags non-food lines. Prices are copied from the receipt only, never guessed - an unreadable price stays empty. You review and edit everything; saving adds the items to inventory and records the real prices as spending. Warnings appear if the line prices don't add up to the receipt total or the currency differs from yours. |
 | Recipes | 42 seeded recipes plus user and AI recipes. Search and filters, favourites, ratings and reviews, substitutions, missing-ingredient detection, servings scaling, "cook this" (deducts inventory, logs nutrition). |
 | Recommendation engine | Rule-based weighted scoring: pantry match, expiry rescue, budget, cuisine, interaction affinity, nutrition fit, time, plus hard constraints (diet, allergens, dislikes). Each result explains its score. |
 | Dish to recipe (photo) | Photograph any cooked dish: the AI identifies it (with confidence and alternatives) and reconstructs the recipe - ingredients with quantities, steps, timings. Nutrition, cost, pantry match and diet/allergy warnings come from our own database. Save it or send missing items to the grocery list. |
+| Adapt a recipe with AI | "Adapt with AI" on any recipe rewrites it for a goal: vegetarian, vegan, cheaper, healthier, use my kitchen, quicker, Roman Urdu steps or your own request. You see what changed and why, plus a before -> after comparison (cost, calories, protein, time, pantry match) calculated by the app from our own data. Diet and allergies are re-checked; a version that breaks them is rejected. Nothing is saved until you click "Save as my recipe". |
 | AI recipe generation | Claude or Gemini produces structured JSON. It is schema-validated, matched to the ingredient catalogue and re-checked against your diet and allergies before you can save it. |
 | Meal planner | Daily and weekly plans with a greedy budget-aware planner. Uses inventory first, carries budget over between days, offers per-meal replacement and cheaper alternatives, plus lock, cooked and skipped states. |
 | Grocery list | Generated from a plan minus what you already have, with shopping-friendly rounding. Manual items, checkboxes, and purchasing adds items to inventory and the expense ledger. |
 | Expiry & waste | Hourly expiry scanner with de-duplicated notifications, rescue recipes, waste and consumption ledger, waste value and rate. |
 | Nutrition | Daily and weekly logs vs targets, with data completeness and a disclaimer. |
-| Cooking mode | "Start cooking" on any recipe opens a full-screen, step-by-step view: an ingredient prep checklist scaled to your servings, one large step at a time (swipe, arrow keys or buttons), the ingredients used in each step, one-tap timers found in the step text (for example "6–8 minutes" gives an 8 min timer) plus custom timers that beep and vibrate when done, the screen kept awake (Screen Wake Lock, where supported), steps read aloud, and hands-free voice commands ("next", "back", "repeat", "start timer", "stop"). The finish screen offers "Log as cooked" to update inventory and nutrition. |
+| Cooking mode | "Start cooking" on any recipe opens a full-screen, step-by-step view: an ingredient prep checklist scaled to your servings, one large step at a time (swipe, arrow keys or buttons), the ingredients used in each step, one-tap timers found in the step text (for example "6–8 minutes" gives an 8 min timer) plus custom timers that beep and vibrate when done, the screen kept awake (Screen Wake Lock, where supported), steps read aloud, and hands-free voice commands ("next", "back", "repeat", "start timer", "stop"). The finish screen offers "Log as cooked" to update inventory and nutrition. **Ask Chef:** a button (or saying "Chef, ..." in hands-free mode) asks the AI a question while cooking; it knows the recipe, the servings and the step you are on, and spoken questions are answered aloud. |
 | AI assistant | Chat with your kitchen context (inventory, expiring items, preferences, plan). Saved conversations. A floating chat button (bottom-left, on every app page) opens a quick chat that knows which page you are on and keeps the conversation as you move between pages; drag it anywhere on screen (double-click to reset). **Voice chat:** tap the mic to speak (English or Urdu), and switch on the speaker to hear replies read aloud. This uses the browser's free Web Speech API: voice input works in Chrome, Edge and Safari (not Firefox, where the mic is hidden), needs internet and https/localhost, and in Chrome the audio is transcribed by Google. |
+| Weekly AI report | Top of Analytics: this week vs last week - spending, used vs wasted, meals cooked, protein, items expiring. "Write my report" asks the AI for a short summary with wins, things to watch, tips and one focus for next week (English or Roman Urdu), written only from these numbers. Cached for 12 hours; Refresh to rewrite. |
 | Analytics | Monthly spend, budget vs spend, waste trend, top and most wasted ingredients, category consumption, top recipes, nutrition history (with chart/table toggle). |
 | Notifications | Expiry, expired, low stock, budget and system alerts, with a bell dropdown and a full page. |
 
@@ -153,7 +156,7 @@ Recognition confidence values are estimated by the vision model and are not cali
 
 ## Testing
 ```bash
-npm test     # server: 71 integration/unit tests (node:test + supertest)
+npm test     # server: 86 integration/unit tests (node:test + supertest)
 ```
 The tests use the database `ai-chef-mate-test` on your local MongoDB and blank out all AI, Cloudinary and SMTP variables. AI behaviour is tested with an injected fake client. They cover: units, auth (including reset and token invalidation), cross-user isolation and ownership, inventory status and consumption, recommendation constraints and scoring, the planner within budget and replacement, AI validation and constraint violations, expiry notifications and nutrition.
 
@@ -234,6 +237,7 @@ Base URL `/api`. All routes except those marked *public* need `Authorization: Be
 | POST | `/inventory/:id/discard` | `{quantity?, reason?, action?: discarded or expired}` |
 | GET | `/recognition/status` | configured? |
 | POST | `/recognition` | multipart `image`, returns detections (503 if not configured) |
+| POST | `/recognition/receipt` | multipart `image`: reads a grocery receipt and returns editable lines (prices only as printed) and warnings; nothing is saved |
 
 **Recipes**
 | Method | Path | Notes |
@@ -250,6 +254,7 @@ Base URL `/api`. All routes except those marked *public* need `Authorization: Be
 | POST | `/recipes/:id/favourite` | toggle |
 | POST | `/recipes/:id/rate` | `{rating 1-5, review?}` |
 | POST | `/recipes/:id/reject` | "not for me" signal |
+| POST | `/recipes/:id/adapt` | `{goal, note?}`: AI-adapted unsaved draft with changes and a before/after comparison (503 / 422) |
 | POST | `/recipes/:id/cook` | `{servings, deductInventory, logNutrition, mealType}` |
 
 **Meal plans & grocery**
@@ -278,10 +283,12 @@ Base URL `/api`. All routes except those marked *public* need `Authorization: Be
 | DELETE | `/nutrition/:id` | |
 | GET | `/analytics/overview?months=3,6 or 12` | |
 | GET | `/analytics/waste` | |
+| GET | `/insights/weekly` | this week's facts and any cached report (no AI call) |
+| POST | `/insights/weekly` | `{refresh?, language?: en or roman_urdu}`: AI weekly report (503 if not configured) |
 | GET | `/analytics/ledger?action=` | consumed, discarded or expired |
 | GET | `/assistant/status` | configured and suggestions |
 | GET | `/assistant/conversations` | |
-| POST | `/assistant/messages` | `{message, conversationId?}` |
+| POST | `/assistant/messages` | `{message, conversationId?, page?, cooking?}` (`cooking` = recipe, step and servings from cooking mode) |
 | GET/DELETE | `/assistant/conversations/:id` | |
 | GET | `/notifications` | `unread, page, limit` |
 | GET | `/notifications/unread-count` | |
