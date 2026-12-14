@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  X, ChevronLeft, ChevronRight, Timer, Play, Pause, RotateCcw, Volume2, Mic, MicOff, Check, Sun, BellRing, Plus, ListChecks, PartyPopper, ChefHat,
+  X, ChevronLeft, ChevronRight, Timer, MessageCircleQuestion, Play, Pause, RotateCcw, Volume2, Mic, MicOff, Check, Sun, BellRing, Plus, ListChecks, PartyPopper, ChefHat,
 } from 'lucide-react'
 import { speak, stopSpeaking, useSpeaking, speechOutputSupported, SpeechRecognitionCtor } from '../../hooks/useVoice'
 import { qty } from '../../utils/format'
+import AskChef from './AskChef'
 import { cx } from '../ui'
 
 /* ------------------------------------------------------------------ */
@@ -87,7 +88,9 @@ function useWakeLock(active) {
 /**
  * Hands-free commands: "next", "back", "repeat", "start timer", "stop timer".
  * Also understands a few Roman Urdu words (agla, pichla, dobara).
+ * "Chef, <question>" (or "hey chef ...") asks the AI about the current step.
  */
+const ASK_RE = /^(?:hey |ok |okay )?(?:chef|shef|chief)[,.!?]?\s+(.{3,})$/
 const COMMANDS = [
   ['next', /\b(next|agla|aage|forward|done)\b/],
   ['back', /\b(back|previous|pichla|peeche)\b/],
@@ -118,6 +121,8 @@ function useVoiceCommands(enabled, onCommand, isSpeaking) {
         const said = e.results[e.results.length - 1][0].transcript.toLowerCase().trim()
         if (speakingRef.current) return // ignore our own voice reading the step
         setHeard(said)
+        const question = said.match(ASK_RE)
+        if (question) return cb.current('ask', question[1])
         const hit = COMMANDS.find(([, re]) => re.test(said))
         if (hit) cb.current(hit[0])
       }
@@ -249,15 +254,18 @@ export default function CookingMode({ recipe, servings, scale = 1, onClose, onFi
   const finish = () => { sessionStorage.removeItem(storeKey); onClose(); onFinish?.() }
 
   /* ---- voice commands ---- */
-  const onCommand = useCallback((cmd) => {
-    if (cmd === 'next') next()
+  const [ask, setAsk] = useState(null) // null | { question?: string }
+  const onCommand = useCallback((cmd, payload) => {
+    if (cmd === 'ask') { stopSpeaking(); setAsk({ question: payload, at: Date.now() }) }
+    else if (cmd === 'next') next()
     else if (cmd === 'back') back()
     else if (cmd === 'repeat') readStep()
     else if (cmd === 'timer') { if (durations[0]) addTimer(durations[0].seconds, `Step ${index + 1}`) }
     else if (cmd === 'stop') { stopSpeaking(); dismissDone() }
     else if (cmd === 'exit') exit()
   }, [next, back, readStep, durations, addTimer, index, dismissDone, exit])
-  const voice = useVoiceCommands(handsFree, onCommand, !!speakingId)
+  // Ask Chef has its own mic - pause hands-free listening while it is open.
+  const voice = useVoiceCommands(handsFree && !ask, onCommand, !!speakingId)
 
   /* ---- keyboard & swipe ---- */
   useEffect(() => {
@@ -265,11 +273,11 @@ export default function CookingMode({ recipe, servings, scale = 1, onClose, onFi
       if (e.target.closest?.('input, textarea')) return
       if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next() }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); back() }
-      else if (e.key === 'Escape') exit()
+      else if (e.key === 'Escape') { if (ask) setAsk(null); else exit() }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [next, back, exit])
+  }, [next, back, exit, ask])
   const touch = useRef(null)
   const onTouchStart = (e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }
   const onTouchEnd = (e) => {
@@ -310,6 +318,10 @@ export default function CookingMode({ recipe, servings, scale = 1, onClose, onFi
             {handsFree ? <Mic className="size-4" /> : <MicOff className="size-4" />}<span className="hidden sm:inline">Hands-free</span>
           </button>
         )}
+        <button onClick={() => { stopSpeaking(); setAsk((a) => (a ? null : {})) }} aria-pressed={!!ask} title='Ask Chef about this step (hands-free: say "Chef, ...")'
+          className={cx('flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition', ask ? 'bg-brand text-brand-ink' : 'bg-surface-2 text-ink-2 hover:bg-brand-soft hover:text-brand')}>
+          <MessageCircleQuestion className="size-4" /><span className="hidden sm:inline">Ask Chef</span>
+        </button>
         <button onClick={exit} aria-label="Exit cooking mode" className="rounded-xl p-2 text-muted hover:bg-surface-2 hover:text-ink"><X className="size-5" /></button>
       </header>
       <div className="h-1.5 bg-surface-2"><motion.div className="h-full bg-brand" animate={{ width: `${progress * 100}%` }} transition={{ duration: 0.3 }} /></div>
@@ -317,7 +329,7 @@ export default function CookingMode({ recipe, servings, scale = 1, onClose, onFi
       {handsFree && (
         <div className="flex items-center justify-center gap-2 bg-brand-soft px-4 py-1.5 text-xs text-brand">
           <span className={cx('size-2 rounded-full', voice.listening ? 'animate-pulse bg-critical' : 'bg-muted')} />
-          {voice.error || <>Say <b>next</b>, <b>back</b>, <b>repeat</b>, <b>start timer</b> or <b>stop</b>{voice.heard && <span className="ml-1 text-muted">· heard “{voice.heard}”</span>}</>}
+          {voice.error || <>Say <b>next</b>, <b>back</b>, <b>repeat</b>, <b>start timer</b>, <b>stop</b> - or <b>“Chef, …”</b> to ask a question{voice.heard && <span className="ml-1 text-muted">· heard “{voice.heard}”</span>}</>}
         </div>
       )}
 
@@ -399,6 +411,14 @@ export default function CookingMode({ recipe, servings, scale = 1, onClose, onFi
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {/* Ask Chef sheet */}
+      <AnimatePresence>
+        {ask && (
+          <AskChef key={ask.at || 'typed'} recipe={recipe} servings={servings} step={index} steps={steps}
+            ingredients={scaled.map((i) => `${i.name} ${i.amount}`)} initialQuestion={ask.question} onClose={() => setAsk(null)} />
+        )}
+      </AnimatePresence>
 
       {/* timers tray */}
       <div className="border-t border-line bg-surface px-4 py-2.5 sm:px-6">

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { PlayCircle,
+import { PlayCircle, Wand2,
   ArrowLeft, Clock, Users, Flame, Heart, Star, ChefHat, Check, Minus, Plus, ShoppingCart, AlertTriangle, Pencil, Trash2, Sparkles, Repeat, Info, CircleCheck, CircleDashed, UtensilsCrossed,
 } from 'lucide-react'
 import { get, post, put, del, apiError } from '../../services/api'
@@ -11,6 +11,7 @@ import { Button, Badge, Card, CardHeader, Modal, Select, Toggle, Textarea, Smart
 import { EstimateNote } from '../../components/shared'
 import RecipeForm from '../../components/recipes/RecipeForm'
 import CookingMode from '../../components/recipes/CookingMode'
+import AdaptRecipe from '../../components/recipes/AdaptRecipe'
 import { addToGroceryList, MEAL_OPTIONS } from '../../components/recipes/helpers'
 import { money, minutes, qty, capitalize, relativeTime } from '../../utils/format'
 
@@ -92,6 +93,7 @@ export default function RecipeDetail() {
   const [done, setDone] = useState({})
   const [cookOpen, setCookOpen] = useState(false)
   const [cooking, setCooking] = useState(false)
+  const [adaptOpen, setAdaptOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [review, setReview] = useState(null)
   const [busy, setBusy] = useState('')
@@ -188,12 +190,13 @@ export default function RecipeDetail() {
         <div className="space-y-2">{data.warnings.map((w) => <div key={w} className="flex items-start gap-2 rounded-xl bg-warning-soft/70 px-4 py-3 text-sm text-ink-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />{w}</div>)}</div>
       )}
 
-      {isOwner && (
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="soft" size="sm" icon={Wand2} onClick={() => setAdaptOpen(true)}>Adapt with AI</Button>
+        {isOwner && <>
           <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setEditOpen(true)}>Edit recipe</Button>
           <Button variant="danger-soft" size="sm" icon={Trash2} onClick={remove}>Delete</Button>
-        </div>
-      )}
+        </>}
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
         <div className="space-y-6">
@@ -331,6 +334,7 @@ export default function RecipeDetail() {
         </div>
       </div>
 
+      <AdaptRecipe key={recipe._id} open={adaptOpen} onClose={() => setAdaptOpen(false)} recipe={recipe} />
       {cooking && <CookingMode recipe={recipe} servings={sv} scale={scale} onClose={() => setCooking(false)} onFinish={() => setCookOpen(true)} />}
       <CookModal key={`${cookOpen}-${sv}`} open={cookOpen} onClose={() => setCookOpen(false)} recipe={recipe} servings={sv} onDone={refresh} />
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit recipe" size="lg">

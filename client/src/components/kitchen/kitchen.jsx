@@ -264,7 +264,7 @@ export function UseItemModal({ open, onClose, item, mode = 'consume', onDone }) 
 /* ---------------- bulk add rows (manual entry & recognition review) ---------------- */
 export const newRow = (over = {}) => ({ key: Math.random().toString(36).slice(2), include: true, name: '', quantity: '1', unit: 'pc', expiryDate: '', storageLocation: '', category: '', ...over })
 
-export function BulkRows({ rows, setRows, showConfidence }) {
+export function BulkRows({ rows, setRows, showConfidence, showCost, currency }) {
   const meta = useIngredientMeta()
   const update = (key, patchObj) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patchObj } : r)))
   return (
@@ -273,7 +273,7 @@ export function BulkRows({ rows, setRows, showConfidence }) {
         <div key={r.key} className={cx('rounded-2xl border border-line bg-surface p-3 transition-opacity', !r.include && 'opacity-55')}>
           <div className="flex items-start gap-3">
             <input type="checkbox" checked={r.include} onChange={(e) => update(r.key, { include: e.target.checked })} aria-label={`Include ${r.name || 'item'}`} className="mt-9 size-4 accent-[var(--brand)]" />
-            <div className="grid flex-1 gap-2 sm:grid-cols-12">
+            <div className={cx('grid flex-1 gap-2', showCost ? 'sm:grid-cols-15' : 'sm:grid-cols-12')}>
               <div className="sm:col-span-4">
                 <IngredientAutocomplete label="Ingredient" value={r.name} onChange={(v) => update(r.key, { name: v })}
                   onPick={(ing) => update(r.key, { category: ing.category, storageLocation: r.storageLocation || ing.defaultStorage || '', expiryDate: r.expiryDate || (ing.shelfLifeDays ? addDaysISO(ing.shelfLifeDays) : '') })} />
@@ -285,7 +285,11 @@ export function BulkRows({ rows, setRows, showConfidence }) {
               </div>
               <Input containerClass="sm:col-span-2" label="Qty" type="number" min="0" step="any" value={r.quantity} onChange={(e) => update(r.key, { quantity: e.target.value })} />
               <Select containerClass="sm:col-span-2" label="Unit" value={r.unit} onChange={(e) => update(r.key, { unit: e.target.value })} options={meta.units} />
-              <Input containerClass="sm:col-span-2" label="Expiry" type="date" value={r.expiryDate} onChange={(e) => update(r.key, { expiryDate: e.target.value })} />
+              {showCost && (
+                <Input containerClass="sm:col-span-2" label={`Price${currency ? ` (${currency})` : ''}`} type="number" min="0" step="0.01" inputMode="decimal" placeholder="—"
+                  value={r.cost ?? ''} onChange={(e) => update(r.key, { cost: e.target.value })} />
+              )}
+              <Input containerClass={showCost ? 'sm:col-span-3' : 'sm:col-span-2'} label="Expiry" type="date" value={r.expiryDate} onChange={(e) => update(r.key, { expiryDate: e.target.value })} />
               <Select containerClass="sm:col-span-2" label="Storage" value={r.storageLocation} placeholder="Auto" onChange={(e) => update(r.key, { storageLocation: e.target.value })} options={meta.storage.map((s) => ({ value: s, label: STORAGE_LABEL[s] }))} />
             </div>
             <button type="button" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label="Remove row" className="mt-8 rounded-lg p-1.5 text-muted hover:bg-critical-soft hover:text-critical"><Trash2 className="size-4" /></button>
@@ -304,6 +308,7 @@ export function rowsToItems(rows, source = 'manual') {
   for (const r of chosen) {
     const q = Number(r.quantity)
     if (!Number.isFinite(q) || q < 0) return { error: `Check the quantity for ${r.name}` }
+    if (r.cost != null && r.cost !== '' && !(Number(r.cost) >= 0)) return { error: `Check the price for ${r.name}` }
   }
   return {
     items: chosen.map((r) => ({
@@ -311,6 +316,8 @@ export function rowsToItems(rows, source = 'manual') {
       ...(r.category && { category: r.category }),
       ...(r.storageLocation && { storageLocation: r.storageLocation }),
       ...(r.expiryDate && { expiryDate: r.expiryDate }),
+      ...(r.cost != null && r.cost !== '' && { cost: Number(r.cost) }),
+      ...(r.purchaseDate && { purchaseDate: r.purchaseDate }),
     })),
   }
 }

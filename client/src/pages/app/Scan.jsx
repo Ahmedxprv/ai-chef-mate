@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Camera, ImagePlus, Loader2, Plus, ScanLine, Upload, X, Keyboard, Info, AlertTriangle } from 'lucide-react'
+import { Camera, ImagePlus, Loader2, Plus, ScanLine, Upload, X, Keyboard, Info, AlertTriangle, ReceiptText } from 'lucide-react'
 import { get, post, apiError, isAiUnavailable } from '../../services/api'
 import { useApi } from '../../hooks/useApi'
 import { AiUnavailable, AiBadge, Button, Card, CardHeader, ErrorState, PageHeader, Spinner, Tabs, cx } from '../../components/ui'
 import { BulkRows, newRow, rowsToItems, notifyChanged } from '../../components/kitchen/kitchen'
+import ReceiptScan from '../../components/kitchen/ReceiptScan'
 import { toInputDate } from '../../utils/format'
 
 const MAX_MB = 5
@@ -30,7 +31,9 @@ export default function Scan() {
   const navigate = useNavigate()
   const status = useApi(() => get('/recognition/status'), [])
   const configured = !!status.data?.configured
-  const [tab, setTab] = useState('photo')
+  const [params, setParams] = useSearchParams()
+  const tab = ['photo', 'receipt', 'manual'].includes(params.get('tab')) ? params.get('tab') : 'photo'
+  const setTab = (t) => setParams(t === 'photo' ? {} : { tab: t }, { replace: true })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
   const [dragging, setDragging] = useState(false)
@@ -98,7 +101,7 @@ export default function Scan() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader eyebrow="Kitchen" title="Scan ingredients" description="Snap a photo of your groceries and review what was recognised before anything is saved - or add items by hand." />
+      <PageHeader eyebrow="Kitchen" title="Scan ingredients" description="Snap a photo of your groceries or your shop receipt and review what was recognised before anything is saved - or add items by hand." />
 
       {status.loading && !status.data ? <div className="grid h-40 place-items-center"><Spinner /></div>
         : status.error && !status.data ? <ErrorState error={status.error} onRetry={status.reload} />
@@ -110,8 +113,8 @@ export default function Scan() {
           </div>
         ) : (
           <div className="space-y-5">
-            <Tabs value={tab} onChange={setTab} tabs={[{ value: 'photo', label: 'From a photo', icon: Camera }, { value: 'manual', label: 'Type it in', icon: Keyboard }]} />
-            {tab === 'manual' ? manual : (
+            <Tabs value={tab} onChange={setTab} tabs={[{ value: 'photo', label: 'From a photo', icon: Camera }, { value: 'receipt', label: 'From a receipt', icon: ReceiptText }, { value: 'manual', label: 'Type it in', icon: Keyboard }]} />
+            {tab === 'manual' ? manual : tab === 'receipt' ? <ReceiptScan onManual={() => setTab('manual')} /> : (
               <>
                 <Card className="p-5">
                   <div className="mb-4 flex items-center justify-between gap-2">

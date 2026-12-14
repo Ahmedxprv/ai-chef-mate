@@ -6,6 +6,7 @@ import { get } from '../../services/api'
 import { useApi } from '../../hooks/useApi'
 import { useAuth } from '../../context/AuthContext'
 import { Card, PageHeader, Segmented, StatCard, ErrorState, Skeleton, EmptyState, Button, SmartImage } from '../../components/ui'
+import WeeklyReport from '../../components/insights/WeeklyReport'
 import { ChartCard, ChartTooltip, axisProps, gridProps, barProps, lineProps, cursorProps } from '../../components/charts/ChartKit'
 import { money, num, fmtDate, titleCase, CATEGORY_EMOJI } from '../../utils/format'
 
@@ -60,6 +61,7 @@ export default function Analytics() {
   return (
     <div className="space-y-5">
       {header}
+      <div id="weekly"><WeeklyReport /></div>
       {isEmpty ? (
         <Card><EmptyState icon={BarChart3} title="No activity yet" description="Analytics fill in as you add groceries, cook recipes, log meals and use up ingredients."
           action={<><Link to="/app/inventory"><Button>Add ingredients</Button></Link><Link to="/app/planner"><Button variant="secondary">Plan meals</Button></Link></>} /></Card>
