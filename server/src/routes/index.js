@@ -10,6 +10,7 @@ const prefs = require('../controllers/preferenceController');
 const ingredients = require('../controllers/ingredientController');
 const inventory = require('../controllers/inventoryController');
 const recognition = require('../controllers/recognitionController');
+const insights = require('../controllers/insightsController');
 const recipes = require('../controllers/recipeController');
 const plans = require('../controllers/mealPlanController');
 const grocery = require('../controllers/groceryController');
@@ -62,6 +63,7 @@ router.post('/inventory/:id/consume', id, validate(v.consume), inventory.consume
 router.post('/inventory/:id/discard', id, validate(v.discard), inventory.discard);
 
 router.get('/recognition/status', recognition.status);
+router.post('/recognition/receipt', aiLimiter, uploadLimiter, imageUpload.single('image'), verifyImage, recognition.receipt);
 router.post('/recognition', aiLimiter, uploadLimiter, imageUpload.single('image'), verifyImage, recognition.recognize);
 
 router.get('/recipes', validate(v.recipeQuery, 'query'), recipes.list);
@@ -79,6 +81,7 @@ router.post('/recipes/:id/favourite', id, recipes.toggleFavourite);
 router.post('/recipes/:id/rate', id, validate(v.rate), recipes.rate);
 router.post('/recipes/:id/reject', id, recipes.reject);
 router.post('/recipes/:id/cook', id, validate(v.cook), recipes.cook);
+router.post('/recipes/:id/adapt', id, aiLimiter, validate(v.recipeAdapt), recipes.adapt);
 
 router.post('/meal-plans/generate', validate(v.planGenerate), plans.generate);
 router.get('/meal-plans', plans.list);
@@ -109,6 +112,9 @@ router.delete('/nutrition/:id', id, nutrition.remove);
 router.get('/analytics/overview', analytics.overview);
 router.get('/analytics/waste', analytics.waste);
 router.get('/analytics/ledger', analytics.ledger);
+
+router.get('/insights/weekly', insights.weekly);
+router.post('/insights/weekly', aiLimiter, validate(v.weeklyReport), insights.generateWeekly);
 
 router.get('/assistant/status', assistant.status);
 router.get('/assistant/conversations', assistant.list);

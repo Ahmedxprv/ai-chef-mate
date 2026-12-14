@@ -38,13 +38,23 @@ Costs you mention are rough estimates, not live prices. You are not a doctor or 
 Keep replies concise and practical. Use short markdown lists for recipes (ingredients, then numbered steps).
 If a question is unrelated to food, cooking or kitchen management, politely steer back.`;
 
-async function reply(user, prefs, history, { page } = {}) {
+/** Context block for questions asked from cooking mode. */
+function cookingContext(c) {
+  if (!c?.recipe) return '';
+  const lines = [`The user is cooking "${c.recipe}" right now${c.servings ? ` for ${c.servings} serving${c.servings > 1 ? 's' : ''}` : ''} and asked from cooking mode (they may have messy hands - answer briefly and practically, 2-5 sentences or a very short list).`];
+  if (c.step) lines.push(`They are on step ${c.step}${c.totalSteps ? ` of ${c.totalSteps}` : ''}: "${c.stepText || ''}"`);
+  else if (c.step === 0) lines.push('They are gathering ingredients before starting.');
+  if (c.ingredients?.length) lines.push(`Recipe ingredients: ${c.ingredients.join('; ')}.`);
+  return `\n${lines.join('\n')}`;
+}
+
+async function reply(user, prefs, history, { page, cooking } = {}) {
   if (!llm.isConfigured()) throw ApiError.unavailable('The AI assistant is not configured on this server. Try the recipe recommendations or expiry suggestions instead.', 'AI_NOT_CONFIGURED');
   const context = await buildContext(user, prefs);
   const messages = history.slice(-20).map((m) => ({ role: m.role, content: m.content }));
   // `page` is a short label of the app screen the user is on (from the floating chat widget).
   const where = page ? `\nThe user is currently looking at the "${String(page).replace(/[^\w &/-]/g, '').slice(0, 60)}" page of the app.` : '';
-  return llm.chat({ system: `${SYSTEM}\n\n<user_context>\n${context}${where}\n</user_context>`, messages, effort: 'low', maxTokens: 4000 });
+  return llm.chat({ system: `${SYSTEM}\n\n<user_context>\n${context}${where}${cookingContext(cooking)}\n</user_context>`, messages, effort: 'low', maxTokens: 4000 });
 }
 
 module.exports = { reply, buildContext };

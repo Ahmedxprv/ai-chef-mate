@@ -38,7 +38,7 @@ exports.remove = async (req, res) => {
  * a clear error and the conversation keeps the user's message so they can retry.
  */
 exports.send = async (req, res) => {
-  const { message, conversationId, page } = req.body;
+  const { message, conversationId, page, cooking } = req.body;
   let convo;
   if (conversationId) {
     convo = await ChatConversation.findOne({ _id: conversationId, user: req.user._id });
@@ -50,7 +50,7 @@ exports.send = async (req, res) => {
   convo.messages.push({ role: 'user', content: message });
   await convo.save();
   const prefs = await UserPreference.forUser(req.user._id);
-  const reply = await assistant.reply(req.user, prefs, convo.messages, { page });
+  const reply = await assistant.reply(req.user, prefs, convo.messages, { page, cooking });
   convo.messages.push({ role: 'assistant', content: reply });
   await convo.save();
   (conversationId ? ok : created)(res, { conversationId: convo._id, title: convo.title, reply: convo.messages[convo.messages.length - 1] });

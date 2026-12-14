@@ -13,6 +13,7 @@ const { buildRecipe } = require('../services/recipeBuilder');
 const { cookRecipe } = require('../services/cookService');
 const aiRecipeService = require('../services/ai/aiRecipeService');
 const dishRecognitionService = require('../services/ai/dishRecognitionService');
+const recipeAdapterService = require('../services/ai/recipeAdapterService');
 const { uploadImage } = require('../services/storageService');
 const SUBSTITUTIONS = require('../data/substitutions');
 const { statusOf } = require('../services/inventoryService');
@@ -209,3 +210,15 @@ exports.fromPhoto = async (req, res) => {
   ok(res, { ...result, imageUrl, currency: prefs.currency }, { message });
 };
 
+
+/**
+ * POST /api/recipes/:id/adapt { goal, note? }
+ * Returns an unsaved AI-adapted draft with the list of changes and a before/after comparison
+ * computed from our own nutrition and price data.
+ */
+exports.adapt = async (req, res) => {
+  const recipe = await findVisible(req);
+  const prefs = await prefsOf(req);
+  const result = await recipeAdapterService.adapt(req.user._id, prefs, recipe, req.body);
+  ok(res, { ...result, currency: prefs.currency }, { message: `${result.goalLabel} version ready - review it before saving` });
+};

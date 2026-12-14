@@ -57,7 +57,7 @@ const inventoryBase = {
   notes: str(500).optional(),
   cost: z.number().min(0).max(100000).nullable().optional(),
 };
-const inventoryCreate = z.object({ ...inventoryBase, source: z.enum(['manual', 'recognition', 'grocery']).optional() });
+const inventoryCreate = z.object({ ...inventoryBase, source: z.enum(['manual', 'recognition', 'grocery', 'receipt']).optional() });
 const inventoryUpdate = z.object(inventoryBase).partial();
 const inventoryBulk = z.object({ items: z.array(inventoryCreate).min(1).max(50) });
 const inventoryQuery = z.object({
@@ -131,6 +131,13 @@ const aiGenerate = z.object({
   notes: str(300).optional(),
 });
 
+const recipeAdapt = z.object({
+  goal: z.enum(['vegetarian', 'vegan', 'cheaper', 'healthier', 'pantry', 'quicker', 'roman_urdu', 'custom']),
+  note: str(300).optional(),
+});
+
+const weeklyReport = z.object({ refresh: z.boolean().optional(), language: z.enum(['en', 'roman_urdu']).optional() });
+
 // ---------- meal plans ----------
 const planGenerate = z.object({ type: z.enum(['daily', 'weekly']), startDate: dateish.optional(), name: str(80).optional(), keepLocked: z.boolean().optional() });
 const planMealUpdate = z.object({ status: z.enum(['planned', 'cooked', 'skipped']).optional(), servings: z.number().int().min(1).max(50).optional(), locked: z.boolean().optional() });
@@ -160,7 +167,20 @@ const nutritionLog = z.object({
 const rangeQuery = z.object({ from: dateish.optional(), to: dateish.optional(), days: z.coerce.number().int().min(1).max(90).default(7) });
 
 // ---------- assistant ----------
-const chatMessage = z.object({ message: str(2000).min(1), conversationId: objectId.optional(), page: str(60).optional() });
+const chatMessage = z.object({
+  message: str(2000).min(1),
+  conversationId: objectId.optional(),
+  page: str(60).optional(),
+  // Cooking mode: what the user is cooking right now (recipe, current step, ingredients).
+  cooking: z.object({
+    recipe: str(120).min(1),
+    step: z.number().int().min(0).max(50).optional(),
+    totalSteps: z.number().int().min(0).max(50).optional(),
+    stepText: str(600).optional(),
+    ingredients: z.array(str(80)).max(30).optional(),
+    servings: z.number().min(0.5).max(50).optional(),
+  }).optional(),
+});
 
 // ---------- ingredients catalog ----------
 const ingredientCreate = z.object({
@@ -178,6 +198,7 @@ const ingredientCreate = z.object({
 });
 
 module.exports = {
+  recipeAdapt, weeklyReport,
   objectId, register, login, forgotPassword, resetPassword, changePassword, updateProfile, preferences, priceOverride,
   inventoryCreate, inventoryUpdate, inventoryBulk, inventoryQuery, consume, discard,
   recipeCreate, recipeQuery, recommendQuery, rate, cook, aiGenerate,

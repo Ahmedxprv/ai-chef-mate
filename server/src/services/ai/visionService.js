@@ -124,4 +124,4 @@ async function recognize(buffer, mimetype) {
   return { provider, isFoodImage: raw.is_food_image, detections, notes: raw.notes };
 }
 
-module.exports = { recognize, status, detectionSchema };
+module.exports = { recognize, status, detectionSchema, DEFAULT_QTY };

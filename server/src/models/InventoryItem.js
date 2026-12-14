@@ -19,7 +19,7 @@ const inventorySchema = new mongoose.Schema(
     cost: { type: Number, min: 0 }, // price paid (user currency), optional
     imageUrl: { type: String, default: '' },
     notes: { type: String, maxlength: 500, default: '' },
-    source: { type: String, enum: ['manual', 'recognition', 'grocery'], default: 'manual' },
+    source: { type: String, enum: ['manual', 'recognition', 'grocery', 'receipt'], default: 'manual' },
   },
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
