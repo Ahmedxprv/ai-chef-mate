@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Mic, Square, Volume2, VolumeX, Play, Pause } from 'lucide-react'
 import { VOICE_LANGS, useVoiceLang, useAutoRead, useSpeaking, speak, stopSpeaking, speechOutputSupported } from '../hooks/useVoice'
+import { toast } from 'sonner'
 import { cx } from './ui'
 
 /** Microphone button: pulses while listening. Render only when speech input is supported. */
@@ -55,7 +56,7 @@ export function SpeakButton({ id, text, className }) {
   if (!speechOutputSupported) return null
   const active = speaking === id
   return (
-    <button type="button" onClick={() => (active ? stopSpeaking() : speak(text, id))}
+    <button type="button" onClick={() => (active ? stopSpeaking() : speak(text, id).then((m) => m && toast.error(m)))}
       aria-label={active ? 'Stop reading' : 'Read aloud'}
       className={cx('mt-1.5 inline-flex items-center gap-1 rounded-md text-[11px] font-medium text-muted transition hover:text-brand', active && 'text-brand', className)}>
       {active ? <Pause className="size-3" /> : <Play className="size-3" />}

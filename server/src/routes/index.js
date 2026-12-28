@@ -119,6 +119,7 @@ router.post('/insights/weekly', aiLimiter, validate(v.weeklyReport), insights.ge
 router.get('/assistant/status', assistant.status);
 router.get('/assistant/conversations', assistant.list);
 router.post('/assistant/messages', aiLimiter, validate(v.chatMessage), assistant.send);
+router.post('/assistant/speech-text', aiLimiter, validate(v.speechText), assistant.speechText);
 router.get('/assistant/conversations/:id', id, assistant.get);
 router.delete('/assistant/conversations/:id', id, assistant.remove);
 

@@ -167,6 +167,9 @@ const nutritionLog = z.object({
 const rangeQuery = z.object({ from: dateish.optional(), to: dateish.optional(), days: z.coerce.number().int().min(1).max(90).default(7) });
 
 // ---------- assistant ----------
+// Text to be read aloud (the client asks for a script a voice on the device can read).
+const speechText = z.object({ text: str(4000).min(1) });
+
 const chatMessage = z.object({
   message: str(2000).min(1),
   conversationId: objectId.optional(),
@@ -204,5 +207,5 @@ module.exports = {
   recipeCreate, recipeQuery, recommendQuery, rate, cook, aiGenerate,
   planGenerate, planMealUpdate, planReplace,
   groceryItem, groceryCreate, groceryFromPlan, groceryItemUpdate, groceryUpdate,
-  nutritionLog, rangeQuery, chatMessage, ingredientCreate,
+  nutritionLog, rangeQuery, chatMessage, speechText, ingredientCreate,
 };

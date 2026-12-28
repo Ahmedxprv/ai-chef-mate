@@ -16,6 +16,9 @@ const SUGGESTIONS = [
 
 exports.status = async (req, res) => ok(res, { ...llm.status(), suggestions: SUGGESTIONS });
 
+/** Devanagari version of an Urdu reply, only so a Hindi voice can read it aloud. Nothing is stored. */
+exports.speechText = async (req, res) => ok(res, { text: await assistant.toDevanagari(req.body.text), script: 'devanagari' });
+
 exports.list = async (req, res) => {
   const items = await ChatConversation.find({ user: req.user._id }, 'title updatedAt createdAt').sort({ updatedAt: -1 }).limit(50).lean();
   ok(res, items);

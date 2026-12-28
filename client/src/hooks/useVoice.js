@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { post, apiError } from '../services/api'
 
 /**
  * Voice chat helpers built on the browser's Web Speech API (no API key, no server).
@@ -6,7 +7,9 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
  *   transcribed by the browser vendor's service, so it needs internet and a secure
  *   origin (https or localhost). Firefox has no support - callers must hide the mic.
  * - Speech output: speechSynthesis (all modern browsers), using voices installed on
- *   the device.
+ *   the device. Urdu-script text needs an Urdu voice (Edge has them). Chrome on Windows
+ *   only has a Hindi voice, which cannot read Urdu script, so the text is first converted
+ *   to Devanagari by the server (same words, same pronunciation) and read by that voice.
  */
 
 const LANG_KEY = 'acm-voice-lang'
@@ -147,32 +150,24 @@ function chunks(text, max = 200) {
   return out
 }
 
-function pickVoice(text) {
-  const voices = synth.getVoices()
-  if (!voices.length) return null
-  // Urdu script -> an Urdu (or Hindi, which sounds close) voice if the device has one.
-  const prefs = /[؀-ۿ]/.test(text) ? ['ur', 'hi'] : [langStore.get().slice(0, 2) === 'ur' ? 'en-IN' : 'en', 'en']
-  for (const p of prefs) {
-    const v = voices.find((x) => x.lang?.toLowerCase().startsWith(p.toLowerCase()))
-    if (v) return v
-  }
-  return null
+const URDU_SCRIPT = /[؀-ۿ]/
+const NO_URDU_VOICE = 'This browser has no Urdu (or Hindi) voice to read the reply aloud. Open the app in Microsoft Edge, which includes Urdu voices.'
+
+const voiceFor = (voices, prefix) => voices.find((v) => v.lang?.toLowerCase().replace('_', '-').startsWith(prefix))
+
+/** Voices load asynchronously in Chrome; wait briefly for them the first time. */
+function loadVoices() {
+  const now = synth.getVoices()
+  if (now.length) return Promise.resolve(now)
+  return new Promise((resolve) => {
+    const done = () => { clearTimeout(timer); synth.removeEventListener?.('voiceschanged', done); resolve(synth.getVoices()) }
+    const timer = setTimeout(done, 1500)
+    synth.addEventListener?.('voiceschanged', done)
+  })
 }
 
-export function stopSpeaking() {
-  if (!synth) return
-  synth.cancel()
-  setSpeaking(null)
-}
-
-export function speak(markdown, id = 'reply') {
-  if (!synth) return
-  synth.cancel()
-  const text = toSpeakable(markdown)
-  if (!text) return setSpeaking(null)
-  const voice = pickVoice(text)
+function say(text, voice, id) {
   const list = chunks(text)
-  setSpeaking(id)
   list.forEach((part, i) => {
     const u = new SpeechSynthesisUtterance(part)
     if (voice) { u.voice = voice; u.lang = voice.lang }
@@ -181,6 +176,45 @@ export function speak(markdown, id = 'reply') {
     u.onerror = () => speakingId === id && setSpeaking(null)
     synth.speak(u)
   })
+}
+
+export function stopSpeaking() {
+  if (!synth) return
+  synth.cancel()
+  setSpeaking(null)
+}
+
+/**
+ * Read a reply aloud. Resolves to null, or to a message explaining why it could not be read
+ * (callers show it instead of failing silently).
+ */
+export async function speak(markdown, id = 'reply') {
+  if (!synth) return null
+  synth.cancel()
+  const text = toSpeakable(markdown)
+  if (!text) { setSpeaking(null); return null }
+  setSpeaking(id)
+  const voices = await loadVoices()
+  if (speakingId !== id) return null // stopped or replaced while waiting
+
+  if (!URDU_SCRIPT.test(text)) {
+    const en = langStore.get().startsWith('ur') ? voiceFor(voices, 'en-in') || voiceFor(voices, 'en') : voiceFor(voices, 'en')
+    say(text, en || null, id)
+    return null
+  }
+  const ur = voiceFor(voices, 'ur')
+  if (ur) { say(text, ur, id); return null }
+  const hi = voiceFor(voices, 'hi')
+  if (!hi) { setSpeaking(null); return NO_URDU_VOICE }
+  try {
+    const { data } = await post('/assistant/speech-text', { text: text.slice(0, 4000) })
+    if (speakingId !== id) return null
+    say(data.text, hi, id)
+    return null
+  } catch (err) {
+    if (speakingId === id) setSpeaking(null)
+    return `Could not read the Urdu reply aloud: ${apiError(err).message}`
+  }
 }
 
 /** Which message (if any) is being read aloud right now. */

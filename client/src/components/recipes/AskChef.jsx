@@ -47,7 +47,7 @@ export default function AskChef({ recipe, servings, step, steps, ingredients, in
       })
       setConversationId(data.conversationId)
       setItems((xs) => xs.map((x) => (x.id === id ? { ...x, a: data.reply.content } : x)))
-      if (spoken && speechOutputSupported) speak(data.reply.content, id)
+      if (spoken && speechOutputSupported) speak(data.reply.content, id).then((m) => m && setItems((xs) => xs.map((x) => (x.id === id ? { ...x, error: m } : x))))
     } catch (err) {
       const e = apiError(err)
       if (e.status === 404) setConversationId(null)

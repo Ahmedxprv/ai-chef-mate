@@ -42,7 +42,7 @@ export default function Assistant() {
   const [autoRead] = useAutoRead()
   const voice = useSpeechInput({
     onInterim: (t) => setText(t),
-    onFinal: (t) => send(t),
+    onFinal: (t) => send(t, { spoken: true }),
     onError: (msg) => toast.error(msg),
   })
   useEffect(() => () => stopSpeaking(), []) // leaving the page stops reading aloud
@@ -61,7 +61,7 @@ export default function Assistant() {
     try { await del(`/assistant/conversations/${c._id}`); toast.success('Conversation deleted'); if (c._id === activeId) newChat(); convos.setData((xs) => xs.filter((x) => x._id !== c._id)) } catch (e) { toast.error(apiError(e).message) }
   }
 
-  const send = async (msg) => {
+  const send = async (msg, { spoken = false } = {}) => {
     const content = (msg ?? text).trim()
     if (!content || sending) return
     setText('')
@@ -70,7 +70,8 @@ export default function Assistant() {
     try {
       const { data } = await post('/assistant/messages', { message: content, ...(activeId ? { conversationId: activeId } : {}) })
       setMessages((xs) => [...xs, data.reply])
-      if (autoRead) speak(data.reply.content, data.reply._id || 'reply')
+      // A spoken question always gets a spoken answer; typed ones only when auto-read is on.
+      if (autoRead || spoken) speak(data.reply.content, data.reply._id || 'reply').then((m) => m && toast.error(m))
       if (!activeId) { setActiveId(data.conversationId); convos.refresh() } else convos.refresh()
     } catch (e) {
       const info = apiError(e)

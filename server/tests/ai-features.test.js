@@ -199,6 +199,40 @@ describe('cooking-mode questions', () => {
 });
 
 /* ------------------------------------------------------------------ */
+describe('Urdu speech text', () => {
+  test('converts Urdu script to Devanagari for a Hindi voice and stores nothing', async () => {
+    const u = await createUser();
+    let sent = null;
+    llm.__setClientForTests(fakeClient((params) => { sent = params; return 'आप आलू और अंडे से भुर्जी बना सकते हैं।'; }));
+    const res = await u.api('post', '/api/assistant/speech-text').send({ text: 'آپ آلو اور انڈے سے بھرجی بنا سکتے ہیں۔' });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ text: 'आप आलू और अंडे से भुर्जी बना सकते हैं।', script: 'devanagari' });
+    expect(sent.system).toMatch(/Transliterate only/);
+    expect(sent.messages[0].content).toMatch(/بھرجی/);
+    expect(sent.messages[0].content).toMatch(/Devanagari/);
+    const convos = await u.api('get', '/api/assistant/conversations');
+    expect(convos.body.data).toHaveLength(0);
+  });
+
+  test('rejects a reply that was not converted (retries once, then 502)', async () => {
+    const u = await createUser();
+    let calls = 0;
+    llm.__setClientForTests(fakeClient(() => { calls += 1; return 'آپ کے پاس انڈے ہیں۔'; }));
+    const res = await u.api('post', '/api/assistant/speech-text').send({ text: 'آپ کے پاس انڈے ہیں۔' });
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe('AI_INVALID_RESPONSE');
+    expect(calls).toBe(2);
+  });
+
+  test('says honestly when AI is not configured, and rejects empty text', async () => {
+    const u = await createUser();
+    expect((await u.api('post', '/api/assistant/speech-text').send({ text: 'سلام' })).body.error.code).toBe('AI_NOT_CONFIGURED');
+    llm.__setClientForTests(fakeClient('x'));
+    expect((await u.api('post', '/api/assistant/speech-text').send({ text: '' })).status).toBe(400);
+  });
+});
+
+/* ------------------------------------------------------------------ */
 describe('weekly AI report', () => {
   const report = { headline: 'A solid week!', summary: 'You cooked and wasted little.', wins: ['Cooked at home'], watch: [], tips: [{ title: 'Use the milk', detail: 'It expires soon.' }], next_week_focus: 'Log your meals.' };
 

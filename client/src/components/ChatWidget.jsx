@@ -152,7 +152,7 @@ export default function ChatWidget({ sidebarCollapsed }) {
 
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, sending, open])
 
-  const send = useCallback(async (raw) => {
+  const send = useCallback(async (raw, { spoken = false } = {}) => {
     const content = String(raw ?? text).trim()
     if (!content || sending) return
     setText(''); setError(null)
@@ -163,7 +163,8 @@ export default function ChatWidget({ sidebarCollapsed }) {
       setConversationId(data.conversationId)
       const id = `w-${Date.now()}`
       setMessages((xs) => [...xs, { id, role: 'assistant', content: data.reply.content }])
-      if (autoReadRef.current) speak(data.reply.content, id)
+      // A spoken question always gets a spoken answer; typed ones only when auto-read is on.
+      if (autoReadRef.current || spoken) speak(data.reply.content, id).then((msg) => msg && setError({ message: msg }))
     } catch (err) {
       const e = apiError(err)
       if (e.code === 'AI_NOT_CONFIGURED') setStatus({ configured: false })
@@ -187,7 +188,7 @@ export default function ChatWidget({ sidebarCollapsed }) {
   // Voice input: words appear in the box while you speak, then the message is sent.
   const voice = useSpeechInput({
     onInterim: (t) => setText(t),
-    onFinal: (t) => send(t),
+    onFinal: (t) => send(t, { spoken: true }),
     onError: (message) => setError({ message }),
   })
   const { stop: stopListening } = voice

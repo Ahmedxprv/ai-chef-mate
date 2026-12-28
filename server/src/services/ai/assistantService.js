@@ -57,4 +57,34 @@ async function reply(user, prefs, history, { page, cooking } = {}) {
   return llm.chat({ system: `${SYSTEM}\n\n<user_context>\n${context}${where}${cookingContext(cooking)}\n</user_context>`, messages, effort: 'low', maxTokens: 4000 });
 }
 
-module.exports = { reply, buildContext };
+const SPEECH_SYSTEM = `You rewrite Urdu text from Urdu (Perso-Arabic) script into Devanagari (Hindi) script, so that a Hindi text-to-speech voice can read it aloud with Urdu pronunciation.
+Rules:
+- The output must be in Devanagari script. Never output Urdu/Arabic script.
+- Transliterate only: keep every word and its order; do not translate, summarise, explain, add or drop anything.
+- Use spellings that match Urdu pronunciation, with nukta letters (ज़ ख़ ग़ फ़ क़) where they apply.
+- Keep English words, numbers and units as they are.
+- Output only the converted text.
+Example: "آپ کے پاس انڈے ہیں۔" -> "आप के पास अंडे हैं।"`;
+
+const DEVANAGARI = /[ऀ-ॿ]/;
+const ARABIC_SCRIPT = /[؀-ۿ]/g;
+
+/**
+ * Urdu-script text -> Devanagari, for devices that have a Hindi voice but no Urdu voice
+ * (for example Chrome on Windows). Hindi and spoken Urdu sound almost the same, but a
+ * Hindi voice cannot read Urdu script. The result is checked: if the model did not
+ * convert the script, one retry, then a clear error (never a silent wrong result).
+ */
+async function toDevanagari(text) {
+  if (!llm.isConfigured()) throw ApiError.unavailable('The AI assistant is not configured on this server.', 'AI_NOT_CONFIGURED');
+  const content = `Rewrite this Urdu text in Devanagari script:\n<urdu>\n${text}\n</urdu>`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const out = String((await llm.chat({ system: SPEECH_SYSTEM, messages: [{ role: 'user', content }], effort: 'low', maxTokens: 4000 })) || '')
+      .replace(/<\/?urdu>/g, '').trim();
+    const leftover = (out.match(ARABIC_SCRIPT) || []).length;
+    if (DEVANAGARI.test(out) && leftover <= out.length * 0.05) return out;
+  }
+  throw new ApiError(502, 'The AI did not return the reply in a script this voice can read. Please try again.', 'AI_INVALID_RESPONSE');
+}
+
+module.exports = { reply, buildContext, toDevanagari };
