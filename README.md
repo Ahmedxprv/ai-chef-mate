@@ -156,7 +156,7 @@ Recognition confidence values are estimated by the vision model and are not cali
 
 ## Testing
 ```bash
-npm test     # server: 86 integration/unit tests (node:test + supertest)
+npm test     # server: 89 integration/unit tests (node:test + supertest)
 ```
 The tests use the database `ai-chef-mate-test` on your local MongoDB and blank out all AI, Cloudinary and SMTP variables. AI behaviour is tested with an injected fake client. They cover: units, auth (including reset and token invalidation), cross-user isolation and ownership, inventory status and consumption, recommendation constraints and scoring, the planner within budget and replacement, AI validation and constraint violations, expiry notifications and nutrition.
 
@@ -289,6 +289,7 @@ Base URL `/api`. All routes except those marked *public* need `Authorization: Be
 | GET | `/assistant/status` | configured and suggestions |
 | GET | `/assistant/conversations` | |
 | POST | `/assistant/messages` | `{message, conversationId?, page?, cooking?}` (`cooking` = recipe, step and servings from cooking mode) |
+| POST | `/assistant/speech-text` | `{text}` - Urdu reply in Devanagari script, only so a Hindi voice can read it aloud (Chrome has no Urdu voice); nothing is stored |
 | GET/DELETE | `/assistant/conversations/:id` | |
 | GET | `/notifications` | `unread, page, limit` |
 | GET | `/notifications/unread-count` | |
